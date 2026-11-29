@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build & runtime artifacts
+dist/
+.wrangler/
+
+# Local secrets (never commit real secrets)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+*.tsbuildinfo
