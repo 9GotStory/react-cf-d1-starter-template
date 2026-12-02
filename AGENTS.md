@@ -2,7 +2,7 @@
 
 This repository is a vendor-agnostic, multi-agent-ready starter template for React (Vite) + TypeScript + Tailwind CSS v4 + shadcn/ui + TanStack Query on Cloudflare Workers + D1.
 
-Read `GLOSSARY.md` and `docs/adr/` before making architectural changes.
+Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making architectural changes.
 
 ## Repository Map
 

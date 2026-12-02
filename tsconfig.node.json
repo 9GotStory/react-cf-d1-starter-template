@@ -13,5 +13,10 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vitest.client.config.ts", "vitest.worker.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.client.config.ts",
+    "vitest.worker.config.ts",
+    "scripts/**/*.test.ts"
+  ]
 }

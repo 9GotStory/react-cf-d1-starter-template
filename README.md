@@ -154,6 +154,7 @@ pnpm dlx shadcn@latest add input dialog toast
 ## Documentation
 
 - [GLOSSARY.md](./GLOSSARY.md) — Canonical domain terms (`Base Template`, `Connected Project`, `Verification Gate`, `Deployment Preflight`)
+- [CODING_STANDARDS.md](./CODING_STANDARDS.md) — TypeScript, API, D1, UI, and testing standards
 - [AGENTS.md](./AGENTS.md) — Multi-agent conventions, boundaries, and Verification Gate rules
 - [docs/deployment.md](./docs/deployment.md) — Promoting to Staging & Production on Cloudflare Workers + D1
 - [docs/adr/0001-single-worker-static-assets.md](./docs/adr/0001-single-worker-static-assets.md) — Single Worker with Static Assets
