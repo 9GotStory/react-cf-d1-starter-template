@@ -4,4 +4,4 @@ coverage/
 pnpm-lock.yaml
 worker-configuration.d.ts
 .agents/
-skills-lock.json
+.impeccable/

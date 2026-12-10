@@ -5,6 +5,9 @@ node_modules/
 dist/
 .wrangler/
 
+# Local design tool runtime artifacts
+.impeccable/
+
 # Local secrets (never commit real secrets)
 .dev.vars
 .dev.vars.*
