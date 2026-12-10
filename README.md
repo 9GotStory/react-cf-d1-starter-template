@@ -9,7 +9,7 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 - **Single Worker + Static Assets** — Serves the React SPA and `/api/*` Hono backend from one Cloudflare Worker (`@cloudflare/vite-plugin`), eliminating CORS and monorepo overhead ([ADR-0001](./docs/adr/0001-single-worker-static-assets.md)).
 - **Offline-First Verification Gate** — `pnpm verify` runs typecheck, lint, formatting, client/shared tests, Worker + in-memory D1 integration tests, and production builds **100% offline** with no Cloudflare account or `.dev.vars`.
 - **Lean, Zero-Codegen Stack** — React Router v8 (Library mode), Hono RPC (`hc<AppType>`), Zod validation, and parameterized Raw SQL with native Wrangler D1 migrations ([ADR-0002](./docs/adr/0002-raw-sql-wrangler-migrations.md)).
-- **Multi-Agent & Worktree Ready** — Vendor-agnostic `AGENTS.md`, per-worktree `.wrangler/state` D1 isolation, configurable `PORT` for parallel dev servers, and strict runtime import boundaries enforced via ESLint + split `tsconfig` files.
+- **Multi-Agent & Worktree Ready** — Global-First governance with canonical `AGENTS.md` (plus single-line `CLAUDE.md` import), read-on-demand execution workflow ([ADR-0003](./docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md)), per-worktree `.wrangler/state` D1 isolation, configurable `PORT` for parallel dev servers, and strict runtime import boundaries enforced via ESLint + split `tsconfig` files.
 - **Safe Staging & Production Promotion** — Single `wrangler.jsonc` with explicit `env.staging` and `env.production`, placeholder-guarded `Deployment Preflight`, migration-before-deploy workflows, and `/api/health` smoke checks.
 
 ## Tech Stack
@@ -35,7 +35,9 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   └── dependabot.yml
 ├── docs/
-│   ├── adr/                        # Architecture Decision Records
+│   ├── adr/                        # Architecture Decision Records (ADR-0001..0003)
+│   ├── agents/                     # Repository Matt Pocock config (issue tracker, triage, domain)
+│   ├── agent-workflow.md           # Read-on-demand proportional workflow & 3-tier UI overlay
 │   └── deployment.md               # Base Template → Connected Project promotion guide
 ├── migrations/
 │   └── 0001_init.sql               # Initial D1 SQL migration (items table)
@@ -54,7 +56,9 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │       ├── test/                   # Auto-applied in-memory D1 migration test setup
 │       ├── app.ts                  # Hono API (/api/health, /api/items, uniform JSON errors)
 │       └── index.ts                # Worker entrypoint
-├── AGENTS.md                       # Multi-agent operating guide & quality rules
+├── AGENTS.md                       # Canonical multi-agent operating guide (SSOT)
+├── CLAUDE.md                       # Single-line @AGENTS.md adapter for Claude Code
+├── CODING_STANDARDS.md             # TypeScript, API, D1, UI, and testing standards
 ├── GLOSSARY.md                     # Canonical domain vocabulary
 ├── wrangler.jsonc                  # Local-only top-level + env.staging / env.production
 └── tsconfig.*.json                 # Split client, worker, and node TypeScript configs
@@ -146,7 +150,8 @@ pnpm dlx shadcn@latest add input dialog toast
 
 ## Multi-Agent & Worktree Workflow
 
-- Read [AGENTS.md](./AGENTS.md) and [GLOSSARY.md](./GLOSSARY.md) before making changes.
+- Read [AGENTS.md](./AGENTS.md) (`CLAUDE.md` imports `@AGENTS.md`) and [GLOSSARY.md](./GLOSSARY.md) before making changes; load [docs/agent-workflow.md](./docs/agent-workflow.md) on demand for task routing, the impact-driven 3-tier UI overlay, and optional Global Skills setup.
+- The `Base Template` uses a Global-First skills model ([ADR-0003](./docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md)) with zero bundled repository skills and zero AI or network dependencies required to run `pnpm verify`.
 - Each git worktree maintains its own `.wrangler/state` directory for local D1 isolation.
 - Run parallel dev servers on distinct ports (`PORT=5174 pnpm dev`).
 - Use external `playwright-cli` against `pnpm dev` for live browser/DOM verification without adding `@playwright/test` to `package.json`.
@@ -155,10 +160,13 @@ pnpm dlx shadcn@latest add input dialog toast
 
 - [GLOSSARY.md](./GLOSSARY.md) — Canonical domain terms (`Base Template`, `Connected Project`, `Verification Gate`, `Deployment Preflight`)
 - [CODING_STANDARDS.md](./CODING_STANDARDS.md) — TypeScript, API, D1, UI, and testing standards
-- [AGENTS.md](./AGENTS.md) — Multi-agent conventions, boundaries, and Verification Gate rules
+- [AGENTS.md](./AGENTS.md) — Canonical multi-agent operating guide, Hard Guardrails, and Verification Gate rules
+- [docs/agent-workflow.md](./docs/agent-workflow.md) — Read-on-demand proportional execution workflow, 3-tier UI overlay, and optional Global Skills bootstrap
+- [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) — Repository issue tracker config (plus [domain docs](./docs/agents/domain.md) and [triage labels](./docs/agents/triage-labels.md))
 - [docs/deployment.md](./docs/deployment.md) — Promoting to Staging & Production on Cloudflare Workers + D1
 - [docs/adr/0001-single-worker-static-assets.md](./docs/adr/0001-single-worker-static-assets.md) — Single Worker with Static Assets
 - [docs/adr/0002-raw-sql-wrangler-migrations.md](./docs/adr/0002-raw-sql-wrangler-migrations.md) — Raw SQL with Native Wrangler D1 Migrations
+- [docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md](./docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md) — Global-First Multi-Agent and Frontend Design Baseline
 
 ## License
 
