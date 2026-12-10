@@ -4,7 +4,7 @@ Issues and specs for this repository default to GitHub Issues managed through th
 
 ## Target Repository Safety Rules
 
-- **Verify before mutating**: before ANY GitHub Issues or Labels mutation (creating, editing, commenting, labeling, assigning, or closing), confirm the Target Repository with:
+- **Verify before operating**: before ANY GitHub Issues or Labels operation (reading, listing, creating, editing, commenting, labeling, assigning, or closing), confirm the Target Repository with:
 
   ```bash
   gh repo view --json nameWithOwner
@@ -12,7 +12,7 @@ Issues and specs for this repository default to GitHub Issues managed through th
 
   and inspect `git remote -v`. If the resolved repository is not the user's intended Target Repository, stop and confirm with the user first.
 
-- **Explicit repository targeting**: pass `--repo <owner>/<repo>` explicitly on every mutating `gh` command (and substitute `<owner>/<repo>` in `gh api` paths) so fork or upstream defaults cannot misroute writes.
+- **Explicit repository targeting**: pass `--repo <owner>/<repo>` explicitly on every `gh` Issues or Labels command (and substitute `<owner>/<repo>` in `gh api` paths) so fork or upstream defaults cannot misroute reads or writes.
 - **Never write to upstream templates or skill repos**: never file issues or create labels in an upstream starter template repository or `mattpocock/skills` unless that repository is the user's confirmed Target Repository.
 - **No automatic remote creation during bootstrap**: template initialization or setup must never automatically create GitHub Issues or Labels on a remote repository.
 
@@ -32,7 +32,7 @@ Issues and specs for this repository default to GitHub Issues managed through th
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
 
-When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents (always with `--repo <owner>/<repo>` on mutations):
+When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents (always with `--repo <owner>/<repo>`):
 
 - **Read a PR**: `gh pr view <number> --repo <owner>/<repo>`, then `gh pr view <number> --repo <owner>/<repo> --comments` (off a TTY, `--comments` prints only the comments, not the body), and `gh pr diff <number> --repo <owner>/<repo>` for the diff.
 - **List external PRs for triage**: `gh api --paginate 'repos/<owner>/<repo>/pulls?state=open' --jq '.[] | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not) | {number, title, author: .user.login, author_association, labels: [.labels[].name]}'`.
@@ -50,7 +50,7 @@ Read the GitHub issue as in **Read an issue** above, or read the referenced `.sc
 
 ## Wayfinding operations (GitHub)
 
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets. Verify the Target Repository and pass `--repo <owner>/<repo>` on every mutating call.
+Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets. Verify the Target Repository and pass `--repo <owner>/<repo>` on every `gh` call.
 
 - **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body: `gh issue create --repo <owner>/<repo> --label wayfinder:map --title "..." --body "..."`.
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, assign the ticket to the driving dev.

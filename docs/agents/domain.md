@@ -18,7 +18,8 @@ Single-context repo (default for this `Base Template` and most `Connected Projec
 ├── GLOSSARY.md
 ├── docs/adr/
 │   ├── 0001-single-worker-static-assets.md
-│   └── 0002-raw-sql-wrangler-migrations.md
+│   ├── 0002-raw-sql-wrangler-migrations.md
+│   └── 0003-global-first-multi-agent-and-frontend-design-baseline.md
 └── src/
 ```
 
