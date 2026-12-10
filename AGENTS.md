@@ -13,7 +13,12 @@ Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making archite
 - `scripts/` — Local seed SQL (`seed.sql`) and `Deployment Preflight` script (`deployment-preflight.mjs`).
 - `docs/adr/` — Architecture Decision Records.
 - `docs/agents/` — Repository Matt Pocock agent configuration (issue tracker, triage labels, domain docs).
+- `docs/agent-workflow.md` — Read-on-demand proportional execution workflow, 3-tier UI overlay, and optional Global Skills bootstrap guide.
 - `docs/deployment.md` — Promoting a `Base Template` into a `Connected Project`.
+
+## Quick Routing
+
+For task-specific execution flows (New Project, New Feature, UI Redesign, Bug Fix, Refactoring, Maintenance), impact-driven UI Tier 1–3 selection (skip UI tools on non-UI work; require PO Design Approval before new UI surfaces or major redesigns), Graceful Degradation when skills are missing, or optional Global Skills bootstrap, read `docs/agent-workflow.md` on demand.
 
 ## Hard Guardrails
 
