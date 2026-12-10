@@ -12,7 +12,14 @@ Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making archite
 - `migrations/` — Native Wrangler D1 SQL migrations (`0001_*.sql`).
 - `scripts/` — Local seed SQL (`seed.sql`) and `Deployment Preflight` script (`deployment-preflight.mjs`).
 - `docs/adr/` — Architecture Decision Records.
+- `docs/agents/` — Repository Matt Pocock agent configuration (issue tracker, triage labels, domain docs).
 - `docs/deployment.md` — Promoting a `Base Template` into a `Connected Project`.
+
+## Hard Guardrails
+
+- **Single instruction source & Claude adapter contract**: `AGENTS.md` is the canonical single source of truth for Project Rules across Claude Code, Codex CLI, and Antigravity; `CLAUDE.md` must remain strictly a single-line cross-platform import (`@AGENTS.md`). Whenever Matt Pocock setup skills (`setup-matt-pocock-skills`) or instruction updates run, they **must update only `AGENTS.md` and never edit `CLAUDE.md`**.
+- **Global-First skills**: rely on Global Skills rather than bundling skills, lockfiles, project hooks, or vendor directories in the repository; do not add placeholder `PRODUCT.md` or `DESIGN.md` files to the `Base Template`.
+- **Runtime boundaries**: enforce strict client (`src/client/`), Worker (`src/worker/`), and shared (`src/shared/`) boundaries per `CODING_STANDARDS.md`.
 
 ## Verification Gate (Required)
 
@@ -45,3 +52,17 @@ All checks must pass **100% offline** with zero Cloudflare credentials or `.dev.
 - **Expand-and-contract migrations**: keep D1 migrations backward-compatible (add columns/tables first, drop in a later release) so Staging/Production deploys remain safe.
 - **Never touch remote environments**: never run `--remote` D1 commands, `wrangler deploy`, or commit `.dev.vars` / secrets unless explicitly instructed by the user.
 - **Type sync**: run `pnpm cf-typegen` after modifying bindings or vars in `wrangler.jsonc`.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues via `gh` CLI inferred from the Git remote with mandatory Target Repository verification and explicit `--repo` targeting, plus a Local Markdown offline fallback under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical Matt Pocock triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), with no automatic remote label creation during template bootstrap. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout using root `GLOSSARY.md` and `docs/adr/`, with multi-context expansion documented for larger downstream projects. See `docs/agents/domain.md`.
