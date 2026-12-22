@@ -36,6 +36,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Deploys start without waiting for CI, so they run the Verification Gate themselves.
+      - name: Run Verification Gate
+        run: pnpm verify
+
       # Builds with `--mode staging` and checks the output that the steps below deploy.
       - name: Build and Deployment Preflight
         run: pnpm preflight:staging

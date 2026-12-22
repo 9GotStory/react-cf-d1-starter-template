@@ -70,6 +70,22 @@ describe('Worker API + D1 integration', () => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('rejects a title containing a NUL with a validation error instead of a D1 failure', async () => {
+    const response = await app.request(
+      '/api/items',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: '\u0000abc' }),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('returns JSON 404 envelope for unknown /api/* routes', async () => {
     const response = await app.request('/api/does-not-exist', {}, env);
     expect(response.status).toBe(404);
