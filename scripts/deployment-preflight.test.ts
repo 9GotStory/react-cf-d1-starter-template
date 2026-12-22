@@ -11,12 +11,27 @@ const preflightScript = path.join(repoRoot, 'scripts', 'deployment-preflight.mjs
 
 const tempDirs: string[] = [];
 
-function createTempWorkspace(wranglerContent: string): string {
+interface BuildOutputFixture {
+  mode: string;
+  env: Record<string, unknown>;
+}
+
+function createBuildOutput({ mode, env }: BuildOutputFixture): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-preflight-test-'));
   tempDirs.push(dir);
-  fs.writeFileSync(path.join(dir, 'wrangler.jsonc'), wranglerContent, 'utf8');
+  const outputDir = path.join(dir, '.cloudflare', 'output', 'v1');
+  const workerDir = path.join(outputDir, 'workers', 'default');
+  fs.mkdirSync(workerDir, { recursive: true });
+  fs.writeFileSync(path.join(outputDir, 'config.json'), JSON.stringify({ buildContext: { mode } }));
+  fs.writeFileSync(path.join(workerDir, 'worker.config.json'), JSON.stringify({ env }));
   return dir;
 }
+
+function d1Binding(name: string, id: string) {
+  return { DB: { type: 'd1', name, id } };
+}
+
+const realD1 = d1Binding('my-app-db', '11111111-2222-4333-8444-555555555555');
 
 function runPreflight(args: string[], cwd: string) {
   return spawnSync(process.execPath, [preflightScript, ...args], {
@@ -41,123 +56,70 @@ describe('deployment-preflight.mjs', () => {
     expect(result.stderr).toContain('Usage: node scripts/deployment-preflight.mjs');
   });
 
-  it('fails fast on placeholder D1 bindings for staging and production', () => {
-    const dir = createTempWorkspace(`{
-      "env": {
-        "staging": {
-          "d1_databases": [
-            {
-              "binding": "DB",
-              "database_name": "REPLACE_WITH_STAGING_D1_NAME",
-              "database_id": "REPLACE_WITH_STAGING_D1_ID"
-            }
-          ]
-        },
-        "production": {
-          "d1_databases": [
-            {
-              "binding": "DB",
-              "database_name": "REPLACE_WITH_PRODUCTION_D1_NAME",
-              "database_id": "REPLACE_WITH_PRODUCTION_D1_ID"
-            }
-          ]
-        }
-      }
-    }`);
-
-    for (const env of ['staging', 'production']) {
-      const result = runPreflight([env], dir);
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain(`Deployment Preflight failed for "${env}"`);
-      expect(result.stderr).toContain('still contains a placeholder');
-      expect(result.stderr).toContain('not bound to a real D1 database');
-    }
-  });
-
-  it('rejects the local dummy D1 database_id in staging/production', () => {
-    const dir = createTempWorkspace(`{
-      // JSONC comment should be stripped cleanly
-      "env": {
-        "staging": {
-          "d1_databases": [
-            {
-              "binding": "DB",
-              "database_name": "my-app-staging",
-              "database_id": "00000000-0000-0000-0000-000000000000",
-            },
-          ],
-        },
-      },
-    }`);
+  it('explains how to build when there is no build output', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-preflight-test-'));
+    tempDirs.push(dir);
 
     const result = runPreflight(['staging'], dir);
     expect(result.status).toBe(1);
+    expect(result.stderr).toContain('pnpm preflight:staging');
+  });
+
+  it.each([
+    ['staging', 'staging', 'STAGING'],
+    ['production', 'prod', 'PRODUCTION'],
+  ])('rejects placeholder D1 bindings for %s', (target, mode, label) => {
+    const dir = createBuildOutput({
+      mode,
+      env: d1Binding(`REPLACE_WITH_${label}_D1_NAME`, `REPLACE_WITH_${label}_D1_ID`),
+    });
+
+    const result = runPreflight([target], dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`Deployment Preflight failed for "${target}"`);
+    expect(result.stderr).toContain('still contains a placeholder');
     expect(result.stderr).toContain('not bound to a real D1 database');
   });
 
-  it('passes when target environment has real D1 bindings (with JSONC comments and trailing commas)', () => {
-    const dir = createTempWorkspace(`{
-      // Connected Project fixture
-      "env": {
-        "production": {
-          "d1_databases": [
-            {
-              "binding": "DB",
-              "database_name": "my-app-prod-db",
-              "database_id": "11111111-2222-3333-4444-555555555555",
-            },
-          ],
-        },
-      },
-    }`);
+  it.each(['00000000-0000-4000-8000-000000000000', '00000000-0000-0000-0000-000000000000', ''])(
+    'rejects the dummy or empty D1 ID "%s"',
+    (id) => {
+      const dir = createBuildOutput({ mode: 'staging', env: d1Binding('my-app-db', id) });
 
-    const result = runPreflight(['production'], dir);
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('Deployment Preflight passed for "production"');
-  });
+      const result = runPreflight(['staging'], dir);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('not bound to a real D1 database');
+    },
+  );
 
-  it('parses inline and block comments without altering string values', () => {
-    const dir = createTempWorkspace(`{
-      /* Connected Project
-         fixture */
-      "name": "my-app", // inline comment
-      "vars": { "DOCS_URL": "https://example.com/a,}/*b*/" },
-      "env": {
-        "staging": {
-          "d1_databases": [
-            {
-              "binding": "DB",
-              "database_name": "my-app-staging-db", // staging only
-              "database_id": "11111111-2222-3333-4444-555555555555", /* real ID */
-            }, // trailing comma before a comment
-          ],
-        },
-      },
-    }`);
-
-    const result = runPreflight(['staging'], dir);
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-  });
-
-  it('still rejects placeholders that follow comment-like string values', () => {
-    const dir = createTempWorkspace(`{
-      "env": {
-        "staging": {
-          "vars": { "DOCS_URL": "https://example.com/*" },
-          "d1_databases": [
-            {
-              "binding": "DB", // binding
-              "database_name": "REPLACE_WITH_STAGING_D1_NAME",
-              "database_id": "REPLACE_WITH_STAGING_D1_ID"
-            }
-          ]
-        }
-      }
-    }`);
+  it('rejects an environment without a D1 binding', () => {
+    const dir = createBuildOutput({
+      mode: 'staging',
+      env: { APP_ENV: { type: 'text', value: 'staging' } },
+    });
 
     const result = runPreflight(['staging'], dir);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('still contains a placeholder');
+    expect(result.stderr).toContain('at least one D1 binding');
+  });
+
+  it.each([
+    ['staging', 'prod'],
+    ['production', 'staging'],
+    ['production', 'production'],
+  ])('rejects a %s deployment built with mode "%s"', (target, mode) => {
+    const result = runPreflight([target], createBuildOutput({ mode, env: realD1 }));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`built with mode "${mode}"`);
+  });
+
+  it.each([
+    ['staging', 'staging'],
+    ['production', 'prod'],
+  ])('passes for %s when the build has the right mode and a real D1 binding', (target, mode) => {
+    const result = runPreflight([target], createBuildOutput({ mode, env: realD1 }));
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`Deployment Preflight passed for "${target}"`);
   });
 });

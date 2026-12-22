@@ -19,7 +19,8 @@ Single-context repo (default for this `Base Template` and most `Connected Projec
 ├── docs/adr/
 │   ├── 0001-single-worker-static-assets.md
 │   ├── 0002-raw-sql-wrangler-migrations.md
-│   └── 0003-global-first-multi-agent-and-frontend-design-baseline.md
+│   ├── 0003-global-first-multi-agent-and-frontend-design-baseline.md
+│   └── 0004-cloudflare-config-and-cf-cli.md
 └── src/
 ```
 

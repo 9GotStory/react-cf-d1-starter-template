@@ -28,9 +28,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Worker types
-        run: pnpm cf-typegen
-
       - name: Run Verification Gate
         run: pnpm verify
 

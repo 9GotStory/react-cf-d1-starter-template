@@ -1,7 +1,6 @@
 dist/
-.wrangler/
+.cloudflare/
 coverage/
 pnpm-lock.yaml
-worker-configuration.d.ts
 .agents/
 .impeccable/

@@ -1,49 +1,50 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const MODES = { staging: 'staging', production: 'prod' };
+const DUMMY_D1_IDS = [
+  '00000000-0000-0000-0000-000000000000',
+  '00000000-0000-4000-8000-000000000000', // Local ID in cloudflare.config.ts.
+];
+
 const targetEnv = process.argv[2];
 if (targetEnv !== 'staging' && targetEnv !== 'production') {
   console.error('Usage: node scripts/deployment-preflight.mjs <staging|production>');
   process.exit(1);
 }
 
-const wranglerPath = path.resolve(process.cwd(), 'wrangler.jsonc');
-const raw = fs.readFileSync(wranglerPath, 'utf8');
-// Strip comments, then trailing commas, for JSONC parsing. Each pattern matches string literals
-// first and keeps them, so values such as "https://..." are left untouched.
-const cleaned = raw
-  .replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g, '$1')
-  .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, '$1');
+// Check the build output, because it is exactly what `cf deploy --prebuilt` uploads.
+const outputDir = path.resolve(process.cwd(), '.cloudflare/output/v1');
+const configPath = path.join(outputDir, 'config.json');
+const workerConfigPath = path.join(outputDir, 'workers/default/worker.config.json');
 
-const config = JSON.parse(cleaned);
-const envConfig = config?.env?.[targetEnv];
-
-if (!envConfig) {
-  console.error(`Deployment Preflight failed: missing env.${targetEnv} in wrangler.jsonc`);
+if (!fs.existsSync(configPath) || !fs.existsSync(workerConfigPath)) {
+  console.error(
+    `Deployment Preflight failed: no build output found. Run "pnpm preflight:${targetEnv}", which builds first.`,
+  );
   process.exit(1);
 }
 
-const errors = [];
-const d1List = envConfig.d1_databases ?? [];
+const mode = JSON.parse(fs.readFileSync(configPath, 'utf8')).buildContext?.mode;
+const env = JSON.parse(fs.readFileSync(workerConfigPath, 'utf8')).env ?? {};
+const databases = Object.entries(env).filter(([, binding]) => binding.type === 'd1');
 
-if (d1List.length === 0) {
-  errors.push(`env.${targetEnv}.d1_databases must declare at least one D1 binding.`);
+const errors = [];
+
+if (mode !== MODES[targetEnv]) {
+  errors.push(`The output was built with mode "${mode}", expected "${MODES[targetEnv]}".`);
 }
 
-for (const db of d1List) {
-  if (!db.database_name || String(db.database_name).includes('REPLACE_WITH_')) {
-    errors.push(
-      `env.${targetEnv}.d1_databases[${db.binding}].database_name still contains a placeholder.`,
-    );
+if (databases.length === 0) {
+  errors.push('cloudflare.config.ts must declare at least one D1 binding for this mode.');
+}
+
+for (const [binding, { name, id }] of databases) {
+  if (!name || name.includes('REPLACE_WITH_')) {
+    errors.push(`D1 binding ${binding}: name is missing or still contains a placeholder.`);
   }
-  if (
-    !db.database_id ||
-    String(db.database_id).includes('REPLACE_WITH_') ||
-    db.database_id === '00000000-0000-0000-0000-000000000000'
-  ) {
-    errors.push(
-      `env.${targetEnv}.d1_databases[${db.binding}].database_id is not bound to a real D1 database.`,
-    );
+  if (!id || id.includes('REPLACE_WITH_') || DUMMY_D1_IDS.includes(id)) {
+    errors.push(`D1 binding ${binding}: id is not bound to a real D1 database.`);
   }
 }
 
