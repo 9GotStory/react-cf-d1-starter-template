@@ -66,8 +66,9 @@ pnpm preflight:production
 
 ## 4. Promotion & Migration Safety
 
-- **Staging**: deploys automatically on push to `main` (runs `preflight:staging` → remote D1 migrations → `wrangler deploy --env staging` → `/api/health` smoke check).
+- **Staging**: deploys automatically on push to `main` (runs `preflight:staging` → `CLOUDFLARE_ENV=staging pnpm build` → remote D1 migrations → `wrangler deploy --env staging` → `/api/health` smoke check).
 - **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval.
+- **Build-time environment**: the Cloudflare Vite plugin selects the Wrangler environment during `pnpm build`, so `CLOUDFLARE_ENV` must be set for the build. Passing only `--env` to `wrangler deploy` ships the local configuration.
 - **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, export a backup:
 
 ```bash

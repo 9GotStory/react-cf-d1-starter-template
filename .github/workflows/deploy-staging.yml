@@ -44,6 +44,10 @@ jobs:
 
       - name: Build application
         run: pnpm build
+        env:
+          # The Cloudflare Vite plugin selects the Wrangler environment at build time;
+          # `wrangler deploy --env` cannot change it afterwards.
+          CLOUDFLARE_ENV: staging
 
       - name: Apply remote D1 migrations (Staging)
         run: pnpm exec wrangler d1 migrations apply DB --remote --env staging -y
