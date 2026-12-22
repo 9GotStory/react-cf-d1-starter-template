@@ -17,7 +17,7 @@ Concise engineering standards enforced across this repository (used by contribut
 - **Validate at the boundary**: validate all incoming payloads with Zod (`@hono/zod-validator`) using schemas in `src/shared/schemas/`.
 - **Uniform JSON error envelope**: every `/api/*` error (400, 404, 500, 503) must return `{ error: { code: string, message: string, details?: unknown } }`.
 - **Keep `/api/*` isolated from SPA fallback**: never remove `run_worker_first: ["/api/*"]` in `wrangler.jsonc`.
-- **Security baseline**: keep `secureHeaders()` enabled on `/api/*` and never leak stack traces or internal SQL details in responses.
+- **Security baseline**: keep `secureHeaders()` enabled on `/api/*`, keep `public/_headers` for static assets (Cloudflare does not apply it to Worker responses), and never leak stack traces or internal SQL details in responses.
 
 ## Cloudflare D1 & Migrations
 

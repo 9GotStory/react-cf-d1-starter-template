@@ -9,8 +9,11 @@ if (targetEnv !== 'staging' && targetEnv !== 'production') {
 
 const wranglerPath = path.resolve(process.cwd(), 'wrangler.jsonc');
 const raw = fs.readFileSync(wranglerPath, 'utf8');
-// Strip single-line comments and trailing commas for JSONC parsing.
-const cleaned = raw.replace(/^\s*\/\/.*$/gm, '').replace(/,\s*([}\]])/g, '$1');
+// Strip comments, then trailing commas, for JSONC parsing. Each pattern matches string literals
+// first and keeps them, so values such as "https://..." are left untouched.
+const cleaned = raw
+  .replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\//g, '$1')
+  .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, '$1');
 
 const config = JSON.parse(cleaned);
 const envConfig = config?.env?.[targetEnv];

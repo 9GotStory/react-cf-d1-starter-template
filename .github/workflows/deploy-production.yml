@@ -64,4 +64,8 @@ jobs:
 
       - name: Smoke check /api/health
         if: vars.APP_URL != ''
-        run: curl --fail --silent --show-error "${{ vars.APP_URL }}/api/health"
+        run: |
+          health=$(curl --fail --silent --show-error "${{ vars.APP_URL }}/api/health")
+          echo "$health"
+          # Fail when the deployed Worker was built for another environment.
+          jq --exit-status '.environment == "production"' <<< "$health"

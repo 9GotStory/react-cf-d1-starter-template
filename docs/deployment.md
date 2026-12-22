@@ -61,7 +61,7 @@ pnpm preflight:production
 2. In each environment, add:
    - Secret `CLOUDFLARE_API_TOKEN` (least-privilege token for Workers Scripts + D1)
    - Secret `CLOUDFLARE_ACCOUNT_ID`
-   - Variable `APP_URL` (e.g., `https://my-app-staging.<subdomain>.workers.dev`) for post-deploy `/api/health` smoke checks
+   - Variable `APP_URL` (e.g., `https://my-app-staging.<subdomain>.workers.dev`) for post-deploy smoke checks, which require `/api/health` to respond and report the matching `environment`
 3. Add repository variable `ENABLE_CLOUDFLARE_DEPLOY` = `true` to enable `.github/workflows/deploy-staging.yml` and `.github/workflows/deploy-production.yml`.
 
 ## 4. Promotion & Migration Safety
