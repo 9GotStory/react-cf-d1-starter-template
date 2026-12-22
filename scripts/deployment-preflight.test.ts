@@ -115,4 +115,49 @@ describe('deployment-preflight.mjs', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Deployment Preflight passed for "production"');
   });
+
+  it('parses inline and block comments without altering string values', () => {
+    const dir = createTempWorkspace(`{
+      /* Connected Project
+         fixture */
+      "name": "my-app", // inline comment
+      "vars": { "DOCS_URL": "https://example.com/a,}/*b*/" },
+      "env": {
+        "staging": {
+          "d1_databases": [
+            {
+              "binding": "DB",
+              "database_name": "my-app-staging-db", // staging only
+              "database_id": "11111111-2222-3333-4444-555555555555", /* real ID */
+            }, // trailing comma before a comment
+          ],
+        },
+      },
+    }`);
+
+    const result = runPreflight(['staging'], dir);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
+  it('still rejects placeholders that follow comment-like string values', () => {
+    const dir = createTempWorkspace(`{
+      "env": {
+        "staging": {
+          "vars": { "DOCS_URL": "https://example.com/*" },
+          "d1_databases": [
+            {
+              "binding": "DB", // binding
+              "database_name": "REPLACE_WITH_STAGING_D1_NAME",
+              "database_id": "REPLACE_WITH_STAGING_D1_ID"
+            }
+          ]
+        }
+      }
+    }`);
+
+    const result = runPreflight(['staging'], dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('still contains a placeholder');
+  });
 });
