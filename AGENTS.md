@@ -11,7 +11,7 @@ Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making archite
 - `src/shared/` — Runtime-agnostic Zod schemas and shared types (no React, DOM, or Worker imports).
 - `migrations/` — D1 SQL migrations (`0001_*.sql`), applied with `cf d1 migrations apply`.
 - `cloudflare.config.ts` — Worker configuration for every environment, selected with `--mode` (`docs/adr/0004-cloudflare-config-and-cf-cli.md`).
-- `scripts/` — Local seed SQL (`seed.sql`) and `Deployment Preflight` script (`deployment-preflight.mjs`).
+- `scripts/` — Local seed SQL (`seed.sql`), `Deployment Preflight` script (`deployment-preflight.mjs`), and project rename script (`init-project.mjs`).
 - `docs/adr/` — Architecture Decision Records.
 - `docs/agents/` — Repository Matt Pocock agent configuration (issue tracker, triage labels, domain docs).
 - `docs/agent-workflow.md` — Read-on-demand proportional execution workflow, 3-tier UI overlay, and optional Global Skills bootstrap guide.

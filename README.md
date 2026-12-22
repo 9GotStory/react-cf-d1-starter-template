@@ -46,6 +46,7 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   └── _headers                    # Security headers for static assets (SPA pages)
 ├── scripts/
 │   ├── deployment-preflight.mjs    # Checks the staging/production build output before deploy
+│   ├── init-project.mjs            # Renames the package and Workers for a new project
 │   └── seed.sql                    # Idempotent local development seed data
 ├── src/
 │   ├── client/                     # React SPA (browser DOM boundary)
@@ -94,14 +95,14 @@ Visit `http://localhost:5173` (or run `PORT=5174 pnpm dev` when working across p
 
 ### 3. Customize Project Metadata
 
-1. Update `"name"` in [package.json](./package.json).
-2. Update the local, staging, and production Worker names in [cloudflare.config.ts](./cloudflare.config.ts).
-3. Regenerate Worker types and re-verify:
+Rename the package and the local, staging, and production Workers in one step, then re-verify:
 
 ```bash
-pnpm cf-typegen
+pnpm init:project my-app
 pnpm verify
 ```
+
+This sets `"name"` in [package.json](./package.json) and the Worker names in [cloudflare.config.ts](./cloudflare.config.ts) to `my-app-local`, `my-app-staging`, and `my-app-production`.
 
 ### 4. Replace the Starter Slice with Your Domain
 
@@ -140,6 +141,7 @@ When ready to deploy to Cloudflare Workers + D1 (Free Tier), follow **[docs/depl
 | `pnpm db:seed:local`                | Execute `scripts/seed.sql` against local D1                                                     |
 | `pnpm db:reset:local`               | Wipe local D1 state and re-apply all migrations                                                 |
 | `pnpm cf-typegen`                   | Regenerate `.cloudflare/types/` from `cloudflare.config.ts`                                     |
+| `pnpm init:project <name>`          | Rename the package and the local, staging, and production Workers                               |
 | `pnpm preflight:staging`            | Build with `--mode staging` and run `Deployment Preflight`                                      |
 | `pnpm preflight:production`         | Build with `--mode prod` and run `Deployment Preflight`                                         |
 
