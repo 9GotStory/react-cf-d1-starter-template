@@ -38,7 +38,8 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   ├── adr/                        # Architecture Decision Records (ADR-0001..0004)
 │   ├── agents/                     # Repository Matt Pocock config (issue tracker, triage, domain)
 │   ├── agent-workflow.md           # Read-on-demand proportional workflow & 3-tier UI overlay
-│   └── deployment.md               # Base Template → Connected Project promotion guide
+│   ├── deployment.md               # Base Template → Connected Project promotion guide
+│   └── recipes/                    # Optional how-tos: sign-in, scheduled jobs, D1 backup
 ├── migrations/
 │   └── 0001_init.sql               # Initial D1 SQL migration (items table)
 ├── public/
@@ -168,6 +169,7 @@ pnpm dlx shadcn@latest add input dialog toast
 - [docs/agent-workflow.md](./docs/agent-workflow.md) — Read-on-demand proportional execution workflow, 3-tier UI overlay, and optional Global Skills bootstrap
 - [docs/agents/issue-tracker.md](./docs/agents/issue-tracker.md) — Repository issue tracker config (plus [domain docs](./docs/agents/domain.md) and [triage labels](./docs/agents/triage-labels.md))
 - [docs/deployment.md](./docs/deployment.md) — Promoting to Staging & Production on Cloudflare Workers + D1
+- [docs/recipes/](./docs/recipes/README.md) — Optional how-tos: sign-in with Cloudflare Access, scheduled jobs, D1 backup and restore
 - [docs/adr/0001-single-worker-static-assets.md](./docs/adr/0001-single-worker-static-assets.md) — Single Worker with Static Assets
 - [docs/adr/0002-raw-sql-wrangler-migrations.md](./docs/adr/0002-raw-sql-wrangler-migrations.md) — Raw SQL with Native Wrangler D1 Migrations
 - [docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md](./docs/adr/0003-global-first-multi-agent-and-frontend-design-baseline.md) — Global-First Multi-Agent and Frontend Design Baseline
