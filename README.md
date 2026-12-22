@@ -50,10 +50,11 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   └── seed.sql                    # Idempotent local development seed data
 ├── src/
 │   ├── client/                     # React SPA (browser DOM boundary)
-│   │   ├── components/ui/          # Minimal shadcn/ui primitives (Button, Card, Badge)
+│   │   ├── components/             # App components (error-boundary.tsx)
+│   │   │   └── ui/                 # Minimal shadcn/ui primitives (Button, Card, Badge)
 │   │   ├── features/items/         # TanStack Query options & mutations
 │   │   ├── lib/                    # Hono RPC client (api.ts) & cn() helper (utils.ts)
-│   │   └── routes/                 # Starter routes (/ and /health)
+│   │   └── routes/                 # Starter routes (/, /health, and the 404 page)
 │   ├── shared/                     # Runtime-agnostic Zod schemas & domain types
 │   └── worker/                     # Cloudflare Worker runtime boundary
 │       ├── repositories/           # Parameterized Raw SQL D1 repositories
@@ -114,7 +115,7 @@ The starter ships with a minimal `items` vertical slice (`GET /api/health`, `GET
 - **TanStack Query hooks & UI routes**: `src/client/features/items/queries.ts`, `src/client/routes/`
 - **Tests**: `src/shared/schemas/item.test.ts`, `src/client/App.test.tsx`, `src/worker/app.test.ts`
 
-> Unknown `/api/*` paths always return JSON `404` (`runWorkerFirst: ['/api/*']`) with `{ error: { code, message, details? } }`, while non-API routes serve the React SPA.
+> Unknown `/api/*` paths always return JSON `404` (`runWorkerFirst: ['/api/*']`) with `{ error: { code, message, details? } }`, while non-API routes serve the React SPA. Unknown SPA paths render the client-side 404 page (`src/client/routes/not-found-page.tsx`), and a page that throws while rendering is replaced by the error boundary fallback (`src/client/components/error-boundary.tsx`), which logs to the console only.
 
 ### 5. Promote to a Connected Project (Staging & Production)
 

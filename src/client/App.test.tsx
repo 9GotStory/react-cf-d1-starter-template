@@ -80,4 +80,63 @@ describe('App', () => {
     expect(await screen.findByText('connected')).toBeInTheDocument();
     expect(screen.getByText('local')).toBeInTheDocument();
   });
+
+  it('shows a not-found page with the primary navigation and a way back to Items', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      Response.json({
+        items: [{ id: 1, title: 'Existing item', createdAt: '2026-11-29T00:00:00.000Z' }],
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderApp(['/does-not-exist']);
+
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Back to Items' }));
+
+    expect(await screen.findByText('Existing item')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument();
+  });
+
+  it('contains a crashing page behind an error fallback and keeps the primary navigation', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A malformed payload makes the Items page throw while rendering.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ items: null }));
+
+    renderApp(['/']);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Something went wrong' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+  });
+
+  it('recovers from a crashed page when navigating to another route', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+      if (url.endsWith('/api/health')) {
+        return Response.json({ status: 'ok', environment: 'local', database: 'connected' });
+      }
+
+      // A malformed payload makes the Items page throw while rendering.
+      return Response.json({ items: null });
+    });
+
+    const user = userEvent.setup();
+    renderApp(['/']);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Something went wrong' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Health' }));
+
+    expect(await screen.findByText('connected')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument();
+  });
 });
