@@ -23,6 +23,7 @@
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
     "db:seed:local": "cf d1 raw 00000000-0000-4000-8000-000000000000 --local --sql=\"$(cat ./scripts/seed.sql)\"",
     "db:reset:local": "rm -rf .cloudflare/state/v3/d1 && pnpm db:migrate:local",
+    "init:project": "node scripts/init-project.mjs",
     "preflight:staging": "vite build --mode staging && node scripts/deployment-preflight.mjs staging",
     "preflight:production": "vite build --mode prod && node scripts/deployment-preflight.mjs production"
   },
