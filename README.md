@@ -41,6 +41,8 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   └── deployment.md               # Base Template → Connected Project promotion guide
 ├── migrations/
 │   └── 0001_init.sql               # Initial D1 SQL migration (items table)
+├── public/
+│   └── _headers                    # Security headers for static assets (SPA pages)
 ├── scripts/
 │   ├── deployment-preflight.mjs    # Fails fast if staging/production placeholders remain
 │   └── seed.sql                    # Idempotent local development seed data

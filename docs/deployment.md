@@ -61,13 +61,14 @@ pnpm preflight:production
 2. In each environment, add:
    - Secret `CLOUDFLARE_API_TOKEN` (least-privilege token for Workers Scripts + D1)
    - Secret `CLOUDFLARE_ACCOUNT_ID`
-   - Variable `APP_URL` (e.g., `https://my-app-staging.<subdomain>.workers.dev`) for post-deploy `/api/health` smoke checks
+   - Variable `APP_URL` (e.g., `https://my-app-staging.<subdomain>.workers.dev`) for post-deploy smoke checks, which require `/api/health` to respond and report the matching `environment`
 3. Add repository variable `ENABLE_CLOUDFLARE_DEPLOY` = `true` to enable `.github/workflows/deploy-staging.yml` and `.github/workflows/deploy-production.yml`.
 
 ## 4. Promotion & Migration Safety
 
-- **Staging**: deploys automatically on push to `main` (runs `preflight:staging` → remote D1 migrations → `wrangler deploy --env staging` → `/api/health` smoke check).
+- **Staging**: deploys automatically on push to `main` (runs `preflight:staging` → `CLOUDFLARE_ENV=staging pnpm build` → remote D1 migrations → `wrangler deploy --env staging` → `/api/health` smoke check).
 - **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval.
+- **Build-time environment**: the Cloudflare Vite plugin selects the Wrangler environment during `pnpm build`, so `CLOUDFLARE_ENV` must be set for the build. Passing only `--env` to `wrangler deploy` ships the local configuration.
 - **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, export a backup:
 
 ```bash

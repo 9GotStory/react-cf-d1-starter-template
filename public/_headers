@@ -1,0 +1,5 @@
+# Applied to static assets only. Worker responses under /api/* use secureHeaders() in src/worker/app.ts.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
