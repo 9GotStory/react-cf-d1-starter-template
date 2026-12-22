@@ -100,43 +100,45 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument();
   });
 
-  it('contains a crashing page behind an error fallback and keeps the primary navigation', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    // A malformed payload makes the Items page throw while rendering.
+  it('reports a malformed items response on the page instead of crashing', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ items: null }));
 
     renderApp(['/']);
 
-    expect(
-      await screen.findByRole('heading', { name: 'Something went wrong' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to load items: The server returned an unexpected response',
+    );
+    expect(screen.getByLabelText('Item title')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument();
   });
 
-  it('recovers from a crashed page when navigating to another route', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-
-      if (url.endsWith('/api/health')) {
-        return Response.json({ status: 'ok', environment: 'local', database: 'connected' });
+  it('reports a malformed response after creating an item', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      if (init?.method === 'POST') {
+        return Response.json({ item: { id: 'not-a-number' } }, { status: 201 });
       }
 
-      // A malformed payload makes the Items page throw while rendering.
-      return Response.json({ items: null });
+      return Response.json({ items: [] });
     });
 
     const user = userEvent.setup();
     renderApp(['/']);
 
-    expect(
-      await screen.findByRole('heading', { name: 'Something went wrong' }),
-    ).toBeInTheDocument();
+    await user.type(await screen.findByLabelText('Item title'), 'New item');
+    await user.click(screen.getByRole('button', { name: /add item/i }));
 
-    await user.click(screen.getByRole('link', { name: 'Health' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The server returned an unexpected response',
+    );
+  });
 
-    expect(await screen.findByText('connected')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument();
+  it('reports a malformed health response on the page', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ status: 'ok' }));
+
+    renderApp(['/health']);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Health check failed: The server returned an unexpected response',
+    );
   });
 });

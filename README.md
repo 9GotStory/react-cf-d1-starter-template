@@ -109,7 +109,7 @@ This sets `"name"` in [package.json](./package.json) and the Worker names in [cl
 
 The starter ships with a minimal `items` vertical slice (`GET /api/health`, `GET/POST /api/items`, `/` and `/health` routes) to prove the full stack end-to-end. Replace or extend it across these files:
 
-- **Schema & validation**: `src/shared/schemas/item.ts`
+- **Schema & validation**: `src/shared/schemas/item.ts`, `src/shared/schemas/health.ts` (the Worker validates requests and the client validates API responses against these)
 - **SQL migration & local seed**: `migrations/0001_init.sql`, `scripts/seed.sql`
 - **D1 Raw SQL repository & API routes**: `src/worker/repositories/items-repository.ts`, `src/worker/app.ts`
 - **TanStack Query hooks & UI routes**: `src/client/features/items/queries.ts`, `src/client/routes/`

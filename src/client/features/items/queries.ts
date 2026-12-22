@@ -1,12 +1,12 @@
-import type { CreateItemInput, Item } from '@shared/schemas/item';
+import { healthStatusSchema, type HealthStatus } from '@shared/schemas/health';
+import {
+  createItemResponseSchema,
+  listItemsResponseSchema,
+  type CreateItemInput,
+  type Item,
+} from '@shared/schemas/item';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient, parseApiError } from '@/lib/api';
-
-export interface HealthStatus {
-  status: 'ok';
-  environment: string;
-  database: 'connected';
-}
+import { apiClient, parseApiError, parseApiResponse } from '@/lib/api';
 
 export const healthQueryOptions = queryOptions({
   queryKey: ['health'] as const,
@@ -15,7 +15,7 @@ export const healthQueryOptions = queryOptions({
     if (!response.ok) {
       throw new Error(await parseApiError(response));
     }
-    return response.json();
+    return parseApiResponse(healthStatusSchema, await response.json());
   },
 });
 
@@ -26,8 +26,7 @@ export const itemsQueryOptions = queryOptions({
     if (!response.ok) {
       throw new Error(await parseApiError(response));
     }
-    const data = await response.json();
-    return data.items;
+    return parseApiResponse(listItemsResponseSchema, await response.json()).items;
   },
 });
 
@@ -44,8 +43,7 @@ export function useCreateItemMutation() {
         throw new Error(await parseApiError(response));
       }
 
-      const data = await response.json();
-      return data.item;
+      return parseApiResponse(createItemResponseSchema, await response.json()).item;
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: itemsQueryOptions.queryKey });

@@ -8,6 +8,9 @@ export const itemSchema = z.object({
 
 export type Item = z.infer<typeof itemSchema>;
 
+export const listItemsResponseSchema = z.object({ items: z.array(itemSchema) });
+export const createItemResponseSchema = z.object({ item: itemSchema });
+
 export const createItemSchema = z.object({
   title: z
     .string()
