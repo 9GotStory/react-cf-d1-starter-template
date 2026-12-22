@@ -1,5 +1,6 @@
 import type { ApiErrorResponse } from '@shared/schemas/item';
 import { hc } from 'hono/client';
+import type { z } from 'zod';
 import type { AppType } from '../../worker/app';
 
 export const apiClient = hc<AppType>('/');
@@ -21,4 +22,13 @@ export async function parseApiError(response: ErrorLikeResponse): Promise<string
   }
 
   return response.statusText || `Request failed with status ${response.status}`;
+}
+
+// The Hono RPC types describe what the Worker should send; this checks what actually arrived.
+export function parseApiResponse<T>(schema: z.ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw new Error('The server returned an unexpected response', { cause: result.error });
+  }
+  return result.data;
 }

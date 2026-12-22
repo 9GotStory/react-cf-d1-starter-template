@@ -1,3 +1,5 @@
+import { healthStatusSchema } from '@shared/schemas/health';
+import { createItemResponseSchema, listItemsResponseSchema } from '@shared/schemas/item';
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
@@ -52,6 +54,28 @@ describe('Worker API + D1 integration', () => {
       items: Array<{ id: number; title: string }>;
     };
     expect(listBody.items.some((item) => item.title === 'First D1 item')).toBe(true);
+  });
+
+  // The client rejects any response that fails these schemas, so the Worker must satisfy them.
+  it('sends success responses that match the shared response schemas', async () => {
+    const health = await app.request('/api/health', {}, env);
+    expect(healthStatusSchema.safeParse(await health.json()).success).toBe(true);
+
+    const created = await app.request(
+      '/api/items',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: 'a'.repeat(120) }),
+      },
+      env,
+    );
+    expect(createItemResponseSchema.safeParse(await created.json()).success).toBe(true);
+
+    const list = await app.request('/api/items', {}, env);
+    const parsedList = listItemsResponseSchema.safeParse(await list.json());
+    expect(parsedList.success).toBe(true);
+    expect(parsedList.data?.items.length).toBeGreaterThan(0);
   });
 
   it('returns standard validation error envelope on invalid payload', async () => {
