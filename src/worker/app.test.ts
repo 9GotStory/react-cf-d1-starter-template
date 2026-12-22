@@ -1,6 +1,20 @@
 import { env } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from './app';
+
+function envWithFailingDatabase(error: Error): Cloudflare.Env {
+  const DB = {
+    prepare: () => {
+      throw error;
+    },
+  } as unknown as D1Database;
+
+  return { ...env, DB };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('Worker API + D1 integration', () => {
   it('returns ok and database connected on GET /api/health', async () => {
@@ -62,5 +76,30 @@ describe('Worker API + D1 integration', () => {
 
     const body = (await response.json()) as { error: { code: string; message: string } };
     expect(body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 503 and logs the cause on GET /api/health when D1 throws', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = new Error('D1 unavailable');
+
+    const response = await app.request('/api/health', {}, envWithFailingDatabase(error));
+    expect(response.status).toBe(503);
+
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('DATABASE_UNAVAILABLE');
+    expect(consoleError).toHaveBeenCalledWith(expect.any(String), error);
+  });
+
+  it('logs unexpected errors without leaking details in the 500 response', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = new Error('no such table: items');
+
+    const response = await app.request('/api/items', {}, envWithFailingDatabase(error));
+    expect(response.status).toBe(500);
+
+    const text = await response.text();
+    expect(text).toContain('INTERNAL_SERVER_ERROR');
+    expect(text).not.toContain('no such table');
+    expect(consoleError).toHaveBeenCalledWith(expect.any(String), error);
   });
 });
