@@ -10,13 +10,13 @@ Concise engineering standards enforced across this repository (used by contribut
   - `src/client/**` — browser/React only; may import `type { AppType }` from `src/worker/app.ts` only inside `src/client/lib/api.ts`.
   - `src/worker/**` — Cloudflare Worker runtime only; never import React or browser DOM modules.
   - `src/shared/**` — runtime-agnostic Zod schemas and domain types only; never import `react`, `hono`, `client`, or `worker`.
-- **Keep `worker-configuration.d.ts` synced**: run `pnpm cf-typegen` after changing `wrangler.jsonc`.
+- **Generated Worker types**: `.cloudflare/types/` is generated and ignored; run `pnpm cf-typegen` after changing `cloudflare.config.ts`.
 
 ## Worker API & Error Contract
 
 - **Validate at the boundary**: validate all incoming payloads with Zod (`@hono/zod-validator`) using schemas in `src/shared/schemas/`.
 - **Uniform JSON error envelope**: every `/api/*` error (400, 404, 500, 503) must return `{ error: { code: string, message: string, details?: unknown } }`.
-- **Keep `/api/*` isolated from SPA fallback**: never remove `run_worker_first: ["/api/*"]` in `wrangler.jsonc`.
+- **Keep `/api/*` isolated from SPA fallback**: never remove `runWorkerFirst: ['/api/*']` in `cloudflare.config.ts`.
 - **Security baseline**: keep `secureHeaders()` enabled on `/api/*`, keep `public/_headers` for static assets (Cloudflare does not apply it to Worker responses), and never leak stack traces or internal SQL details in responses.
 
 ## Cloudflare D1 & Migrations

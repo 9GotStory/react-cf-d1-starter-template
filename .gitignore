@@ -3,7 +3,7 @@ node_modules/
 
 # Build & runtime artifacts
 dist/
-.wrangler/
+.cloudflare/
 
 # Local design tool runtime artifacts
 .impeccable/

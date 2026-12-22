@@ -7,46 +7,35 @@ This repository starts as a **Base Template**: `pnpm verify` and `pnpm dev` run 
 Create separate D1 databases for Staging and Production:
 
 ```bash
-pnpm exec wrangler d1 create my-app-db-staging
-pnpm exec wrangler d1 create my-app-db-production
+pnpm exec cf auth login
+pnpm exec cf d1 create --name my-app-db-staging
+pnpm exec cf d1 create --name my-app-db-production
 ```
 
-## 2. Update `wrangler.jsonc`
+Each command prints the new database, including the ID you need in the next step.
 
-Keep the top-level `d1_databases` entry pointed at the local dummy ID (`00000000-0000-0000-0000-000000000000`) so local commands can never accidentally hit remote environments.
+> `cf` resource commands act on your **remote** Cloudflare account unless you pass `--local`.
 
-Update `env.staging` and `env.production` with your real Worker names, D1 database names, and D1 database IDs:
+## 2. Update `cloudflare.config.ts`
 
-```jsonc
-"env": {
-  "staging": {
-    "name": "my-app-staging",
-    "vars": { "APP_ENV": "staging" },
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_name": "my-app-db-staging",
-        "database_id": "<your-staging-d1-id>",
-        "migrations_dir": "migrations"
-      }
-    ]
-  },
-  "production": {
-    "name": "my-app-production",
-    "vars": { "APP_ENV": "production" },
-    "d1_databases": [
-      {
-        "binding": "DB",
-        "database_name": "my-app-db-production",
-        "database_id": "<your-production-d1-id>",
-        "migrations_dir": "migrations"
-      }
-    ]
-  }
-}
+Keep the local entry pointed at the dummy ID (`00000000-0000-4000-8000-000000000000`) so local builds can never be deployed against a real database.
+
+Update the `staging` and `prod` modes with your real Worker names, D1 database names, and D1 database IDs:
+
+```ts
+case 'staging':
+  return worker('my-app-staging', 'staging', {
+    name: 'my-app-db-staging',
+    id: '<your-staging-d1-id>',
+  });
+case 'prod':
+  return worker('my-app-production', 'production', {
+    name: 'my-app-db-production',
+    id: '<your-production-d1-id>',
+  });
 ```
 
-Verify both environments pass `Deployment Preflight`:
+Verify that both environments build and pass `Deployment Preflight`:
 
 ```bash
 pnpm preflight:staging
@@ -66,11 +55,12 @@ pnpm preflight:production
 
 ## 4. Promotion & Migration Safety
 
-- **Staging**: deploys automatically on push to `main` (runs `preflight:staging` → `CLOUDFLARE_ENV=staging pnpm build` → remote D1 migrations → `wrangler deploy --env staging` → `/api/health` smoke check).
+- **Staging**: deploys automatically on push to `main` (runs `preflight:staging`, which builds and checks the output → remote D1 migrations → `cf deploy --prebuilt --mode staging` → `/api/health` smoke check).
 - **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval.
-- **Build-time environment**: the Cloudflare Vite plugin selects the Wrangler environment during `pnpm build`, so `CLOUDFLARE_ENV` must be set for the build. Passing only `--env` to `wrangler deploy` ships the local configuration.
-- **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, export a backup:
+- **Environment selection**: `--mode` selects the environment when building, and `cf deploy --prebuilt` refuses a build made with another mode. Use `prod` for Production: `production` is Vite's default build mode and selects the local configuration.
+- **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, record a D1 Time Travel bookmark so you can restore the database (7 days of history on the Free plan):
 
 ```bash
-pnpm exec wrangler d1 export DB --remote --env production --output=backup.sql
+pnpm exec cf d1 time-travel get-bookmark <your-production-d1-id>
+pnpm exec cf d1 time-travel restore <your-production-d1-id> --bookmark <bookmark>
 ```

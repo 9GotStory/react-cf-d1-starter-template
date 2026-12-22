@@ -8,14 +8,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: [
-      'dist/**',
-      '.wrangler/**',
-      'coverage/**',
-      'worker-configuration.d.ts',
-      '.agents/**',
-      '.impeccable/**',
-    ],
+    ignores: ['dist/**', '.cloudflare/**', 'coverage/**', '.agents/**', '.impeccable/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
