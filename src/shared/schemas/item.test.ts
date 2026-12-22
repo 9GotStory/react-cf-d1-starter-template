@@ -16,4 +16,13 @@ describe('createItemSchema', () => {
     const result = createItemSchema.safeParse({ title: 'a'.repeat(121) });
     expect(result.success).toBe(false);
   });
+
+  // SQLite's length() stops at a NUL, so the items table rejects or mis-measures such titles.
+  it.each(['\u0000', '\u0000abc', 'abc\u0000def'])(
+    'rejects a title containing a NUL (%j)',
+    (title) => {
+      const result = createItemSchema.safeParse({ title });
+      expect(result.success).toBe(false);
+    },
+  );
 });

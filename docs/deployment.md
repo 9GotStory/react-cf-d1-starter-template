@@ -55,8 +55,9 @@ pnpm preflight:production
 
 ## 4. Promotion & Migration Safety
 
-- **Staging**: deploys automatically on push to `main` (runs `preflight:staging`, which builds and checks the output → remote D1 migrations → `cf deploy --prebuilt --mode staging` → `/api/health` smoke check).
-- **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval.
+- **Staging**: deploys automatically on push to `main` (runs `pnpm verify` → `preflight:staging`, which builds and checks the output → remote D1 migrations → `cf deploy --prebuilt --mode staging` → `/api/health` smoke check).
+- **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval. The workflow stops unless the commit is on `main`, then runs the same steps as Staging with `prod`.
+- **Verification Gate before deploy**: both deploy workflows start without waiting for CI, so each runs `pnpm verify` itself and stops before touching Cloudflare when it fails.
 - **Environment selection**: `--mode` selects the environment when building, and `cf deploy --prebuilt` refuses a build made with another mode. Use `prod` for Production: `production` is Vite's default build mode and selects the local configuration.
 - **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, record a D1 Time Travel bookmark so you can restore the database (7 days of history on the Free plan):
 
