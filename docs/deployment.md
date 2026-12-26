@@ -53,10 +53,20 @@ pnpm preflight:production
    - Variable `APP_URL` (e.g., `https://my-app-staging.<subdomain>.workers.dev`) for post-deploy smoke checks, which require `/api/health` to respond and report the matching `environment`
 3. Add repository variable `ENABLE_CLOUDFLARE_DEPLOY` = `true` to enable `.github/workflows/deploy-staging.yml` and `.github/workflows/deploy-production.yml`.
 
-## 4. Promotion & Migration Safety
+## 4. Secure the App Before Using Real Data (Required)
 
-- **Staging**: deploys automatically on push to `main` (runs `pnpm verify` → `preflight:staging`, which builds and checks the output → remote D1 migrations → `cf deploy --prebuilt --mode staging` → `/api/health` smoke check).
-- **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval. The workflow stops unless the commit is on `main`, then runs the same steps as Staging with `prod`.
+The `Base Template` has no sign-in: anyone who knows a deployed address can read and add data. Finish this step for Staging and Production before either one holds real data.
+
+1. **Require sign-in**: [choose a sign-in option](./recipes/README.md#choose-a-sign-in-option), either Cloudflare Access or Google in the app, and follow its recipe.
+2. **Check it**: open `/api/items` in a private browser window. You must get a sign-in page or a `401`, never data.
+3. **Limit request rates** if the app is reachable without Cloudflare Access: add a [WAF rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/) for `/api/` on a custom domain, or a [rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) in the Worker on `workers.dev`. Request bodies are already limited to 64 KiB.
+4. **Get told about failures**: set `observability: { enabled: true, issues: { enabled: true } }` in `cloudflare.config.ts`, then add an [Issues automation](https://developers.cloudflare.com/workers/observability/issues/automations/) that notifies you.
+5. **Turn on Dependabot security updates** in the GitHub repository settings.
+
+## 5. Promotion & Migration Safety
+
+- **Staging**: deploys automatically on push to `main`, or by hand with `workflow_dispatch`. The workflow stops unless the commit is on `main`, then deploys (runs `pnpm verify` → `preflight:staging`, which builds and checks the output → remote D1 migrations → `cf deploy --prebuilt --mode staging` → `/api/health` smoke check).
+- **Production**: deploys only via explicit `workflow_dispatch` or `v*` release tag with GitHub Environment approval. It runs the same steps as Staging with `prod`, including the check that the commit is on `main`.
 - **Verification Gate before deploy**: both deploy workflows start without waiting for CI, so each runs `pnpm verify` itself and stops before touching Cloudflare when it fails.
 - **Environment selection**: `--mode` selects the environment when building, and `cf deploy --prebuilt` refuses a build made with another mode. Use `prod` for Production: `production` is Vite's default build mode and selects the local configuration.
 - **Migration safety**: follow expand-and-contract SQL migrations. Before running destructive schema changes on Production, record a D1 Time Travel bookmark so you can restore the database (7 days of history on the Free plan):

@@ -38,12 +38,12 @@ while true; do
   result=$(curl --fail --silent --show-error "$api" \
     --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json "$body" |
     jq --exit-status .result) || break
-  status=$(jq --raw-output .status <<<"$result")
-  if [ "$status" = complete ]; then
+  export_status=$(jq --raw-output .status <<<"$result")
+  if [ "$export_status" = complete ]; then
     url=$(jq --raw-output '.result.signed_url // .signed_url' <<<"$result")
     curl --fail --silent --show-error --output backup.sql "$url" && echo "Saved backup.sql"
     break
-  elif [ "$status" = error ]; then
+  elif [ "$export_status" = error ]; then
     jq --raw-output .error <<<"$result" >&2
     break
   fi
@@ -53,7 +53,7 @@ done
 ```
 
 - **Other requests to the database wait** while an export runs, so export outside working hours.
-- **`backup.sql` contains real data.** Store it somewhere access-controlled and never commit it.
+- **`backup.sql` contains real data.** Git ignores `backup*.sql`, so keep that name, and store the file somewhere access-controlled.
 - **Virtual tables** such as full-text search indexes are not included in a standard export.
 
 To export on a schedule into R2 storage, see Cloudflare's [Export and save D1 database](https://developers.cloudflare.com/workflows/examples/backup-d1/) guide.
