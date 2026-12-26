@@ -8,6 +8,17 @@ In the Cloudflare dashboard, open **Workers & Pages** > your Worker > **Access**
 
 Access then covers every address of that Worker: its `workers.dev` hostname, custom domains, and previews.
 
+## Sign in with Google
+
+New Zero Trust organizations let people sign in with a Cloudflare account. To let them use Gmail or any other Google account:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create an OAuth client of type **Web application**, following [Cloudflare's Google guide](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/google/) for the origin and redirect URI.
+2. In the Cloudflare dashboard, open **Zero Trust** > **Integrations** > **Identity providers** > **Add new identity provider** > **Google**, enter the client ID and client secret, turn on **Proof Key for Code Exchange (PKCE)**, and save.
+3. Select **Test** next to Google, then allow Google as a login method in the Access application of each Worker.
+4. In the application's Access policy, allow specific email addresses. Allowing everyone would admit any Google account.
+
+Other [identity providers](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/) are set up the same way, including Google Workspace (which adds groups), Microsoft Entra ID, a one-time PIN by email, and passkeys. You can offer several at once, and none of them changes the code below.
+
 ## 2. Collect two values
 
 - **Team domain**: `https://<your-team-name>.cloudflareaccess.com`.
@@ -80,7 +91,11 @@ export const requireAccess = createMiddleware<AccessEnv>(async (c, next) => {
       issuer: c.env.ACCESS_TEAM_DOMAIN,
       audience: c.env.ACCESS_AUD,
     });
-    c.set('userEmail', typeof payload.email === 'string' ? payload.email : '');
+    // Service tokens carry no email, so they cannot act as a user.
+    if (typeof payload.email !== 'string' || payload.email === '') {
+      return unauthenticated();
+    }
+    c.set('userEmail', payload.email);
   } catch (error) {
     console.error('Access token rejected', error);
     return unauthenticated();
@@ -108,4 +123,6 @@ baseApp.use('/api/*', except('/api/health', requireAccess));
 
 - **Local development and tests** use the local configuration, so they need no token and the existing Worker tests keep passing. `Deployment Preflight` refuses to deploy the local configuration.
 - **The deploy smoke check** calls `/api/health` without signing in, so Access blocks it once it covers the Worker. Either give the workflow an Access service token and send its `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers from the smoke check step, or remove the `APP_URL` variable to skip the check.
+- **To record who changed what**, log each write with its author, for example `console.log({ event: 'item_created', id: item.id, by: c.get('userEmail') })`. Emails are personal data, so limit who can read the logs.
+- **Each person who signs in takes a seat**, and the Zero Trust Free plan has 50. One person takes one seat however many apps they use, but keeps it until you remove them. When no seat is left, new people are blocked. To free seats automatically, open **Zero Trust** > **Settings** > **Admin controls** > **Remove inactive users from seats** ([seat management](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/)).
 - **Who may sign in** is an [Access policy](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/), managed in the dashboard. This code only proves that a request passed that policy.
