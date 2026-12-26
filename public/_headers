@@ -1,5 +1,8 @@
 # Applied to static assets only. Worker responses under /api/* use secureHeaders() in src/worker/app.ts.
+# Scripts must come from this site. Inline styles stay allowed because many shadcn/ui components inject them.
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: no-referrer

@@ -43,10 +43,18 @@ export function useCreateItemMutation() {
         throw new Error(await parseApiError(response));
       }
 
-      return parseApiResponse(createItemResponseSchema, await response.json()).item;
+      try {
+        return parseApiResponse(createItemResponseSchema, await response.json()).item;
+      } catch (error) {
+        // The Worker reported success, so a plain error would invite a duplicate submission.
+        throw new Error('The item may already be saved. Check the list before adding it again.', {
+          cause: error,
+        });
+      }
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: itemsQueryOptions.queryKey });
+    // Also after an error: a request can be saved even when its response never arrives intact.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: itemsQueryOptions.queryKey });
     },
   });
 }

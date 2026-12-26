@@ -110,6 +110,24 @@ describe('Worker API + D1 integration', () => {
     expect(body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('rejects an oversized body with the standard error envelope', async () => {
+    const response = await app.request(
+      '/api/items',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // Valid apart from its size: the schema ignores unknown fields.
+        body: JSON.stringify({ title: 'Small title', padding: 'a'.repeat(100 * 1024) }),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(413);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
   it('returns JSON 404 envelope for unknown /api/* routes', async () => {
     const response = await app.request('/api/does-not-exist', {}, env);
     expect(response.status).toBe(404);

@@ -1,15 +1,34 @@
 import { zValidator } from '@hono/zod-validator';
 import { createItemSchema } from '@shared/schemas/item';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
 import { checkDatabaseHealth, createItem, listItems } from './repositories/items-repository';
 
 type WorkerBindings = Cloudflare.Env;
 
+const MAX_BODY_BYTES = 64 * 1024;
+
 const baseApp = new Hono<{ Bindings: WorkerBindings }>();
 
 baseApp.use('/api/*', secureHeaders());
+baseApp.use(
+  '/api/*',
+  bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) =>
+      c.json(
+        {
+          error: {
+            code: 'PAYLOAD_TOO_LARGE',
+            message: `Request body must not exceed ${MAX_BODY_BYTES} bytes`,
+          },
+        },
+        413,
+      ),
+  }),
+);
 
 baseApp.onError((err, c) => {
   if (err instanceof HTTPException) {

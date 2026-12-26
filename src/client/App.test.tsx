@@ -112,13 +112,16 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Something went wrong' })).not.toBeInTheDocument();
   });
 
-  it('reports a malformed response after creating an item', async () => {
+  it('shows a saved item when the create response is malformed, so it is not added twice', async () => {
+    const items: Array<{ id: number; title: string; createdAt: string }> = [];
+
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
       if (init?.method === 'POST') {
+        items.push({ id: 1, title: 'New item', createdAt: '2026-11-29T00:00:00.000Z' });
         return Response.json({ item: { id: 'not-a-number' } }, { status: 201 });
       }
 
-      return Response.json({ items: [] });
+      return Response.json({ items });
     });
 
     const user = userEvent.setup();
@@ -128,8 +131,9 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /add item/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The server returned an unexpected response',
+      'The item may already be saved. Check the list before adding it again.',
     );
+    expect(await screen.findByText('New item')).toBeInTheDocument();
   });
 
   it('reports a malformed health response on the page', async () => {
