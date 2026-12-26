@@ -569,6 +569,7 @@ it('clears the session on sign-out', async () => {
 
 - **Local development and tests** use the local configuration, which skips Google and signs in as `dev@example.com`. Try the real flow on Staging.
 - **Only Gmail and Google Workspace accounts work.** A Google account registered with another email address is denied even when that address is on the list, because [Google does not vouch for its current owner](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+- **`ALLOWED_EMAILS` holds about 200 emails**, because a Worker secret is limited to [5 KB](https://developers.cloudflare.com/workers/platform/limits/#environment-variables). For more people, keep the list in a D1 table and change `isAllowed` to query it.
 - **Removing an email from `ALLOWED_EMAILS`** ends that person's access as soon as the change is deployed. Changing `SESSION_SECRET` signs everyone out. Signing out clears the cookie in that browser only, so a stolen cookie stays valid until it expires after 8 hours.
 - **`pnpm test` and `pnpm dev` warn about missing secrets** because the local configuration declares them too. The local identity does not use them, so you can ignore the warning.
 - **To record who changed what**, log each write with its author, for example `console.log({ event: 'item_created', id: item.id, by: c.get('userEmail') })`. Emails are personal data, so limit who can read the logs.

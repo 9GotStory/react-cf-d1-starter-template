@@ -21,6 +21,7 @@ Use one of the two, not both. Both give routes the signed-in user as `c.get('use
 | What it protects | The whole site, before the Worker runs                                     | `/api/*` only; the page itself stays public  |
 | Sign-in screen   | Cloudflare's                                                               | Yours                                        |
 | Who may sign in  | A policy in the Cloudflare dashboard                                       | The `ALLOWED_EMAILS` secret                  |
+| How many people  | 50 on the Zero Trust Free plan, counted across every app in the account    | About 200: the email list must fit in 5 KB   |
 | Code to maintain | One middleware                                                             | Sign-in routes, sessions, and client screens |
 
-Start with **Cloudflare Access** unless visitors must see your own sign-in screen or a public page before signing in.
+Start with **Cloudflare Access** for a team of up to 50 people. Choose **Google in the app** when more people need access and you do not want to pay per person, or when visitors must see your own sign-in screen or a public page first.
