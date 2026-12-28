@@ -1,13 +1,13 @@
-import { createItemSchema } from '@shared/schemas/item';
+import { createItemSchema } from '@shared/schemas/items';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { itemsQueryOptions, useCreateItemMutation } from '@/features/items/queries';
+import { itemsQueryOptions, useCreateItemMutation } from './queries';
 
-export function HomePage() {
+export function ItemsPage() {
   const [title, setTitle] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 

@@ -1,28 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithProviders } from '@/test/render';
 import { App } from './App';
 
 // No API response can crash a page, because responses are validated. Crash the Items page itself.
-vi.mock('@/routes/home-page', () => ({
-  HomePage: () => {
+vi.mock('@/modules/items/items-page', () => ({
+  ItemsPage: () => {
     throw new Error('Items page crashed');
   },
 }));
-
-function renderApp(initialEntries: string[]) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={initialEntries}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
 
 describe('App when a page crashes', () => {
   beforeEach(() => {
@@ -37,7 +24,7 @@ describe('App when a page crashes', () => {
   });
 
   it('shows the error fallback and keeps the primary navigation', () => {
-    renderApp(['/']);
+    renderWithProviders(<App />, ['/']);
 
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
@@ -46,7 +33,7 @@ describe('App when a page crashes', () => {
 
   it('recovers when navigating to another route', async () => {
     const user = userEvent.setup();
-    renderApp(['/']);
+    renderWithProviders(<App />, ['/']);
 
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
 

@@ -2,9 +2,9 @@
 
 Run work on a schedule with a [Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/), in the same Worker that serves the app.
 
-## 1. Write the job as a plain function
+## 1. Write the job in the Module that owns the data
 
-For example, `src/worker/jobs/purge-old-items.ts`:
+For example, add this to `src/worker/modules/items/repository.ts`:
 
 ```ts
 export async function purgeOldItems(db: D1Database): Promise<number> {
@@ -23,7 +23,7 @@ Replace `src/worker/index.ts`:
 
 ```ts
 import { app } from './app';
-import { purgeOldItems } from './jobs/purge-old-items';
+import { purgeOldItems } from './modules/items/repository';
 
 export default {
   fetch: app.fetch,

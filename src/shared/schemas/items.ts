@@ -22,13 +22,3 @@ export const createItemSchema = z.object({
 });
 
 export type CreateItemInput = z.infer<typeof createItemSchema>;
-
-export const apiErrorSchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string(),
-    details: z.unknown().optional(),
-  }),
-});
-
-export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;

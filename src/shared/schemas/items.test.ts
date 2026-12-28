@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createItemSchema } from './item';
+import { createItemSchema } from './items';
 
 describe('createItemSchema', () => {
   it('trims valid titles', () => {

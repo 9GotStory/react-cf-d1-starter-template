@@ -1,7 +1,7 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { HealthPage } from '@/routes/health-page';
-import { HomePage } from '@/routes/home-page';
+import { HealthPage } from '@/modules/health/health-page';
+import { ItemsPage } from '@/modules/items/items-page';
 import { NotFoundPage } from '@/routes/not-found-page';
 
 export function App() {
@@ -44,7 +44,7 @@ export function App() {
         {/* Keyed by path so navigating away from a crashed page clears the fallback. */}
         <ErrorBoundary key={pathname}>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<ItemsPage />} />
             <Route path="/health" element={<HealthPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

@@ -52,14 +52,16 @@ Designed around a clear boundary between a standalone **Base Template** (100% of
 │   ├── client/                     # React SPA (browser DOM boundary)
 │   │   ├── components/             # App components (error-boundary.tsx)
 │   │   │   └── ui/                 # Minimal shadcn/ui primitives (Button, Card, Badge)
-│   │   ├── features/items/         # TanStack Query options & mutations
 │   │   ├── lib/                    # Hono RPC client (api.ts) & cn() helper (utils.ts)
-│   │   └── routes/                 # Starter routes (/, /health, and the 404 page)
+│   │   ├── modules/                # One folder per Module: page, queries, tests (items, health)
+│   │   ├── routes/                 # Pages that belong to no Module (404)
+│   │   └── test/                   # Test setup and render helper
 │   ├── shared/                     # Runtime-agnostic Zod schemas & domain types
 │   └── worker/                     # Cloudflare Worker runtime boundary
-│       ├── repositories/           # Parameterized Raw SQL D1 repositories
+│       ├── lib/                    # Helpers shared by every Module (validation, Hono env type)
+│       ├── modules/                # One folder per Module: routes, SQL repository, tests
 │       ├── test/                   # Auto-applied in-memory D1 migration test setup
-│       ├── app.ts                  # Hono API (/api/health, /api/items, uniform JSON errors)
+│       ├── app.ts                  # Hono API: security middleware, uniform JSON errors, Module mounts
 │       └── index.ts                # Worker entrypoint
 ├── AGENTS.md                       # Canonical multi-agent operating guide (SSOT)
 ├── CLAUDE.md                       # Single-line @AGENTS.md adapter for Claude Code
@@ -107,13 +109,13 @@ This sets `"name"` in [package.json](./package.json) and the Worker names in [cl
 
 ### 4. Replace the Starter Slice with Your Domain
 
-The starter ships with a minimal `items` vertical slice (`GET /api/health`, `GET/POST /api/items`, `/` and `/health` routes) to prove the full stack end-to-end. Replace or extend it across these files:
+Each feature is a `Module`; [docs/modules.md](./docs/modules.md) explains the layout, the rules and how to add one. The starter ships with a minimal `items` Module (`GET /api/health`, `GET/POST /api/items`, `/` and `/health` routes) to prove the full stack end-to-end. Replace or extend it across these files:
 
-- **Schema & validation**: `src/shared/schemas/item.ts`, `src/shared/schemas/health.ts` (the Worker validates requests and the client validates API responses against these)
+- **Schema & validation**: `src/shared/schemas/items.ts`, `src/shared/schemas/health.ts` (the Worker validates requests and the client validates API responses against these)
 - **SQL migration & local seed**: `migrations/0001_init.sql`, `scripts/seed.sql`
-- **D1 Raw SQL repository & API routes**: `src/worker/repositories/items-repository.ts`, `src/worker/app.ts`
-- **TanStack Query hooks & UI routes**: `src/client/features/items/queries.ts`, `src/client/routes/`
-- **Tests**: `src/shared/schemas/item.test.ts`, `src/client/App.test.tsx`, `src/worker/app.test.ts`
+- **D1 Raw SQL repository & API routes**: `src/worker/modules/items/`, mounted in `src/worker/app.ts`
+- **TanStack Query hooks & page**: `src/client/modules/items/`, routed in `src/client/App.tsx`
+- **Tests**: next to the code they cover, in each Module folder
 
 > Unknown `/api/*` paths always return JSON `404` (`runWorkerFirst: ['/api/*']`) with `{ error: { code, message, details? } }`, while non-API routes serve the React SPA. Unknown SPA paths render the client-side 404 page (`src/client/routes/not-found-page.tsx`), and a page that throws while rendering is replaced by the error boundary fallback (`src/client/components/error-boundary.tsx`), which logs to the console only.
 
