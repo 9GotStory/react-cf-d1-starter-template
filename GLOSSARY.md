@@ -12,6 +12,10 @@ _Avoid_: Local mode, unconfigured repo, raw starter
 A downstream project created from the Base Template and bound to real Cloudflare resources for Staging and Production environments while preserving offline verification.
 _Avoid_: Live project, deployed repo, remote mode
 
+**Module**:
+One feature domain, such as items, with the same name in the client, Worker and shared code. Other Modules may use only what it chooses to export.
+_Avoid_: Feature folder, slice, package, component
+
 **Verification Gate**:
 The deterministic offline check suite that must pass before any change is accepted in either a Base Template or a Connected Project.
 _Avoid_: CI check, local test run, pre-commit check

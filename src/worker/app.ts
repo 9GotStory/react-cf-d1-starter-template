@@ -1,16 +1,14 @@
-import { zValidator } from '@hono/zod-validator';
-import { createItemSchema } from '@shared/schemas/item';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
-import { checkDatabaseHealth, createItem, listItems } from './repositories/items-repository';
-
-type WorkerBindings = Cloudflare.Env;
+import type { AppEnv } from './lib/app-env';
+import { healthRoutes } from './modules/health/routes';
+import { itemsRoutes } from './modules/items/routes';
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-const baseApp = new Hono<{ Bindings: WorkerBindings }>();
+const baseApp = new Hono<AppEnv>();
 
 baseApp.use('/api/*', secureHeaders());
 baseApp.use(
@@ -56,57 +54,8 @@ baseApp.onError((err, c) => {
   );
 });
 
-const apiRoutes = new Hono<{ Bindings: WorkerBindings }>()
-  .get('/health', async (c) => {
-    const databaseOk = await checkDatabaseHealth(c.env.DB);
-    if (!databaseOk) {
-      return c.json(
-        {
-          error: {
-            code: 'DATABASE_UNAVAILABLE',
-            message: 'Database health check failed',
-          },
-        },
-        503,
-      );
-    }
-
-    return c.json({
-      status: 'ok' as const,
-      environment: c.env.APP_ENV,
-      database: 'connected' as const,
-    });
-  })
-  .get('/items', async (c) => {
-    const items = await listItems(c.env.DB);
-    return c.json({ items });
-  })
-  .post(
-    '/items',
-    zValidator('json', createItemSchema, (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            error: {
-              code: 'VALIDATION_ERROR',
-              message: 'Invalid request payload',
-              details: result.error.issues.map((issue) => ({
-                path: issue.path.join('.'),
-                message: issue.message,
-              })),
-            },
-          },
-          400,
-        );
-      }
-      return undefined;
-    }),
-    async (c) => {
-      const { title } = c.req.valid('json');
-      const item = await createItem(c.env.DB, title);
-      return c.json({ item }, 201);
-    },
-  );
+// Mount each module here. Keep the calls chained so the client can infer the route types.
+const apiRoutes = new Hono<AppEnv>().route('/health', healthRoutes).route('/items', itemsRoutes);
 
 const app = baseApp.route('/api', apiRoutes);
 

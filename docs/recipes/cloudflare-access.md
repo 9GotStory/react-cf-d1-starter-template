@@ -57,20 +57,16 @@ Workers that serve static assets, as this template does, do not receive `ctx.acc
 pnpm add jose
 ```
 
-Create `src/worker/middleware/require-access.ts`:
+Create `src/worker/lib/require-access.ts`:
 
 ```ts
 import { createMiddleware } from 'hono/factory';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-
-interface AccessEnv {
-  Bindings: Cloudflare.Env;
-  Variables: { userEmail: string };
-}
+import type { AppEnv } from './app-env';
 
 let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
 
-export const requireAccess = createMiddleware<AccessEnv>(async (c, next) => {
+export const requireAccess = createMiddleware<AppEnv>(async (c, next) => {
   // Access does not run in local development, so use a fixed identity there.
   if (c.env.APP_ENV === 'local') {
     c.set('userEmail', 'dev@example.com');
@@ -105,17 +101,22 @@ export const requireAccess = createMiddleware<AccessEnv>(async (c, next) => {
 });
 ```
 
-Apply it in `src/worker/app.ts`, and add `Variables` to both `Hono` type parameters so routes can read the signed-in user with `c.get('userEmail')`:
+Declare the signed-in user in `src/worker/lib/app-env.ts`, so every route can read it with `c.get('userEmail')`:
+
+```ts
+export interface AppEnv {
+  Bindings: Cloudflare.Env;
+  Variables: { userEmail: string };
+}
+```
+
+Apply it in `src/worker/app.ts`:
 
 ```ts
 import { except } from 'hono/combine';
-import { requireAccess } from './middleware/require-access';
+import { requireAccess } from './lib/require-access';
 
-type WorkerVariables = { userEmail: string };
-
-const baseApp = new Hono<{ Bindings: WorkerBindings; Variables: WorkerVariables }>();
-
-baseApp.use('/api/*', secureHeaders());
+// After secureHeaders() and bodyLimit():
 baseApp.use('/api/*', except('/api/health', requireAccess));
 ```
 

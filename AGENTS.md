@@ -6,8 +6,8 @@ Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making archite
 
 ## Repository Map
 
-- `src/client/` — React SPA (React Router v8 Library mode, TanStack Query, shadcn/ui under `components/ui/`, Hono RPC client in `lib/api.ts`).
-- `src/worker/` — Cloudflare Worker (Hono API under `/api/*`, parameterized Raw SQL repositories under `repositories/`).
+- `src/client/` — React SPA (React Router v8 Library mode, TanStack Query, one folder per `Module` under `modules/`, shadcn/ui under `components/ui/`, Hono RPC client in `lib/api.ts`).
+- `src/worker/` — Cloudflare Worker (Hono API under `/api/*`, one folder per `Module` under `modules/` with its routes and parameterized Raw SQL repository, shared helpers under `lib/`).
 - `src/shared/` — Runtime-agnostic Zod schemas and shared types (no React, DOM, or Worker imports).
 - `migrations/` — D1 SQL migrations (`0001_*.sql`), applied with `cf d1 migrations apply`.
 - `cloudflare.config.ts` — Worker configuration for every environment, selected with `--mode` (`docs/adr/0004-cloudflare-config-and-cf-cli.md`).
@@ -15,6 +15,7 @@ Read `GLOSSARY.md`, `CODING_STANDARDS.md`, and `docs/adr/` before making archite
 - `docs/adr/` — Architecture Decision Records.
 - `docs/agents/` — Repository Matt Pocock agent configuration (issue tracker, triage labels, domain docs).
 - `docs/agent-workflow.md` — Read-on-demand proportional execution workflow, 3-tier UI overlay, and optional Global Skills bootstrap guide.
+- `docs/modules.md` — How to add a `Module`: layout, rules, and steps.
 - `docs/deployment.md` — Promoting a `Base Template` into a `Connected Project`.
 - `docs/recipes/` — Optional how-tos for a `Connected Project` (sign-in, scheduled jobs, D1 backup); read on demand and do not apply them to the `Base Template`.
 
@@ -26,6 +27,7 @@ For task-specific execution flows (New Project, New Feature, UI Redesign, Bug Fi
 
 - **Single instruction source & Claude adapter contract**: `AGENTS.md` is the canonical single source of truth for Project Rules across Claude Code, Codex CLI, and Antigravity; `CLAUDE.md` must remain strictly a single-line cross-platform import (`@AGENTS.md`). Whenever Matt Pocock setup skills (`setup-matt-pocock-skills`) or instruction updates run, they **must update only `AGENTS.md` and never edit `CLAUDE.md`**.
 - **Global-First skills**: rely on Global Skills rather than bundling skills, lockfiles, project hooks, or vendor directories in the repository; do not add placeholder `PRODUCT.md` or `DESIGN.md` files to the `Base Template`.
+- **Feature Modules**: build every feature as a `Module`; read `docs/modules.md` before adding or changing one, and never disable a boundary lint rule to make a change pass.
 - **Runtime boundaries**: enforce strict client (`src/client/`), Worker (`src/worker/`), and shared (`src/shared/`) boundaries per `CODING_STANDARDS.md`.
 
 ## Verification Gate (Required)

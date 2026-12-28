@@ -1,4 +1,4 @@
-import type { Item } from '@shared/schemas/item';
+import type { Item } from '@shared/schemas/items';
 
 interface ItemRow {
   id: number;
@@ -33,14 +33,4 @@ export async function createItem(db: D1Database, title: string): Promise<Item> {
   }
 
   return mapItemRow(row);
-}
-
-export async function checkDatabaseHealth(db: D1Database): Promise<boolean> {
-  try {
-    const row = await db.prepare('SELECT 1 AS ok').first<{ ok: number }>();
-    return row?.ok === 1;
-  } catch (error) {
-    console.error('D1 health check failed', error);
-    return false;
-  }
 }

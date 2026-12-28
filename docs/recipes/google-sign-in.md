@@ -57,7 +57,7 @@ Set the three secrets on each deployed Worker before you deploy this code. In th
 pnpm add jose
 ```
 
-Create `src/worker/auth/google.ts`:
+Create `src/worker/modules/auth/google.ts`:
 
 ```ts
 import { Hono } from 'hono';
@@ -65,11 +65,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { base64url, createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
-
-interface AuthEnv {
-  Bindings: Cloudflare.Env;
-  Variables: { userEmail: string };
-}
+import type { AppEnv } from '../../lib/app-env';
 
 const LOGIN_COOKIE = 'google-login';
 const LOGIN_SECONDS = 10 * 60;
@@ -147,7 +143,7 @@ async function verifyGoogleSignIn(
   return googleClaimsSchema.parse(payload);
 }
 
-export const requireSession = createMiddleware<AuthEnv>(async (c, next) => {
+export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
   // Google sign-in does not run in local development, so use a fixed identity there.
   if (c.env.APP_ENV === 'local') {
     c.set('userEmail', 'dev@example.com');
@@ -185,7 +181,7 @@ export const requireSession = createMiddleware<AuthEnv>(async (c, next) => {
   return next();
 });
 
-export const authRoutes = new Hono<AuthEnv>()
+export const authRoutes = new Hono<AppEnv>()
   .get('/google/login', async (c) => {
     const state = randomToken();
     const verifier = randomToken();
@@ -250,29 +246,31 @@ export const authRoutes = new Hono<AuthEnv>()
   });
 ```
 
-Apply it in `src/worker/app.ts`. Add `Variables` to both `Hono` type parameters so routes can read the signed-in user with `c.get('userEmail')`, and mount the routes first in the `apiRoutes` chain:
+Declare the signed-in user in `src/worker/lib/app-env.ts`, so every route can read it with `c.get('userEmail')`:
+
+```ts
+export interface AppEnv {
+  Bindings: Cloudflare.Env;
+  Variables: { userEmail: string };
+}
+```
+
+Apply it in `src/worker/app.ts`, and mount the routes first in the `apiRoutes` chain:
 
 ```ts
 import { except } from 'hono/combine';
-import { authRoutes, requireSession } from './auth/google';
-
-type WorkerVariables = { userEmail: string };
-
-const baseApp = new Hono<{ Bindings: WorkerBindings; Variables: WorkerVariables }>();
+import { authRoutes, requireSession } from './modules/auth/google';
 
 // After secureHeaders() and bodyLimit():
 baseApp.use('/api/*', except(['/api/health', '/api/auth/*'], requireSession));
 
-const apiRoutes = new Hono<{ Bindings: WorkerBindings; Variables: WorkerVariables }>().route(
-  '/auth',
-  authRoutes,
-);
+const apiRoutes = new Hono<AppEnv>().route('/auth', authRoutes);
 // ...existing routes
 ```
 
 ## 4. Add the sign-in screen to the client
 
-Create `src/shared/schemas/session.ts`:
+Create `src/shared/schemas/auth.ts`:
 
 ```ts
 import { z } from 'zod';
@@ -282,10 +280,10 @@ export const sessionSchema = z.object({ email: z.string() });
 export type Session = z.infer<typeof sessionSchema>;
 ```
 
-Create `src/client/features/auth/queries.ts`:
+Create `src/client/modules/auth/queries.ts`:
 
 ```ts
-import { sessionSchema, type Session } from '@shared/schemas/session';
+import { sessionSchema, type Session } from '@shared/schemas/auth';
 import { queryOptions } from '@tanstack/react-query';
 import { apiClient, parseApiError, parseApiResponse } from '@/lib/api';
 
@@ -305,7 +303,7 @@ export const sessionQueryOptions = queryOptions({
 });
 ```
 
-Create `src/client/features/auth/session-gate.tsx`:
+Create `src/client/modules/auth/session-gate.tsx`:
 
 ```tsx
 import { useQuery } from '@tanstack/react-query';
@@ -375,7 +373,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
 }
 ```
 
-Wrap `<App />` with it in `src/client/main.tsx`:
+Import `SessionGate` from `@/modules/auth/session-gate` and wrap `<App />` with it in `src/client/main.tsx`:
 
 ```tsx
 <BrowserRouter>
@@ -387,13 +385,13 @@ Wrap `<App />` with it in `src/client/main.tsx`:
 
 ## 5. Test it
 
-Create `src/worker/auth/google.test.ts`. It stands in for Google, so it runs offline:
+Create `src/worker/modules/auth/google.test.ts`. It stands in for Google, so it runs offline:
 
 ```ts
 import { env } from 'cloudflare:workers';
 import { base64url, exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { app } from '../app';
+import { app } from '../../app';
 
 const origin = 'https://app.example.com';
 const stagingEnv: Cloudflare.Env = {
