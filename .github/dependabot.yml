@@ -9,6 +9,11 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # typescript-eslint 8.77 supports TypeScript below 6.1 only, so `pnpm lint` fails on newer versions.
+      # Remove this once its `typescript` peer dependency range allows them.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
 
   - package-ecosystem: github-actions
     directory: '/'
